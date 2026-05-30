@@ -69,8 +69,8 @@ class DroneServiceDji(DroneService):
             spoofed=is_spoofed(position, pilot_position) if pilot_position else False,
             home_position=None,  # No direct mapping available
             rotation=dji_message.dji_yaw,
-            altitude=dji_message.dji_height,
-            height=dji_message.dji_height,  # Assuming height is the same as altitude
+            altitude=int(dji_message.dji_height) if dji_message.dji_height is not None else None,
+            height=int(dji_message.dji_height) if dji_message.dji_height is not None else None,  # Assuming height is the same as altitude
             x_speed=dji_message.dji_x_speed,
             y_speed=dji_message.dji_y_speed,
             z_speed=None  # No direct mapping available

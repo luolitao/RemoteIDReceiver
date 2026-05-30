@@ -48,7 +48,7 @@ class DjiParser(Parser):
 
     @staticmethod
     def _get_uuid(byte_value) -> str:
-        return byte_value.decode().rstrip('\x00').strip()
+        return byte_value.decode('ascii', errors='replace').rstrip('\x00').strip()
 
     @staticmethod
     def parse_version_1(packet: Packet, oui: str) -> Optional[ParsedMessage]:
@@ -87,7 +87,7 @@ class DjiParser(Parser):
 
         try:
             message = DjiMessage(
-                serial_number=serial_number.decode(),
+                serial_number=serial_number.decode('ascii', errors='replace'),
                 lng=lng,
                 lat=lat,
                 height=height / 10,

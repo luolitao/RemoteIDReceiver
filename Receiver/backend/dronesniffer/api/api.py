@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import FastAPI, WebSocket
 from starlette.responses import RedirectResponse
 from starlette.staticfiles import StaticFiles
@@ -31,9 +33,12 @@ def app(sniff_manager):
         """
         await ws.accept()
         manager = create_manager(ws)
-        connected = True
-        while connected:
-            connected = await manager.handle_next_message()
+        try:
+            while True:
+                if not await manager.handle_next_message():
+                    break
+        except asyncio.CancelledError:
+            pass
 
     app.include_router(drone_api, prefix="/api", tags=["Vendor Agnostic API"])
     app.include_router(dji_api, prefix="/api/dji", tags=["DJI API"])

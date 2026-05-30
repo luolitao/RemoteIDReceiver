@@ -71,7 +71,7 @@ def shutdown(sniff_manager, parsing_queue) -> None:
         sniff_manager.shutdown()
 
         LOG.info("Stopping parsing queue...")
-        parsing_queue.stop()
+        parsing_queue.shutdown(wait=False)
     
     return stop_sniffing
     

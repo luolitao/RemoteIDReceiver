@@ -93,13 +93,13 @@ def _broadcast_location(db_models: List[BaseModel]) -> None:
             time_buffer_ws.add(
                 MinimalDroneDto(
                     sender_id=model.sender_id,
-                    position=Position(lat=model.dji_latitude, lng=model.dji_longitude),
+                    position=Position(default=True, lat=model.dji_latitude, lng=model.dji_longitude),
                 )
             )
         elif type(model) == LocationMessage:
             time_buffer_ws.add(
                 MinimalDroneDto(
                     sender_id=model.sender_id,
-                    position=Position(lat=model.latitude, lng=model.longitude),
+                    position=Position(default=True, lat=model.latitude, lng=model.longitude),
                 )
             )

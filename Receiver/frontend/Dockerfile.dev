@@ -1,5 +1,5 @@
 # Use Node.js LTS as base image
-FROM node:24-alpine
+FROM registry.cn-hangzhou.aliyuncs.com/library/node:22-alpine
 
 # Set working directory
 WORKDIR /app

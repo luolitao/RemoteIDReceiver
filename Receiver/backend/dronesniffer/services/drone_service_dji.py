@@ -29,7 +29,7 @@ class DroneServiceDji(DroneService):
                 subquery.c.dji_longitude
             ).group_by(subquery.c.sender_id).all()
 
-        return [MinimalDroneDto(sender_id=message[0], position=Position(lat=message[1], lng=message[2])) for message in latest_locations]
+        return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
 
     def get_active_drone_senders(self) -> List[MinimalDroneDto]:
         time_threshold = datetime.now(timezone.utc) - self._active_drone_max_age
@@ -49,7 +49,7 @@ class DroneServiceDji(DroneService):
                 subquery.c.dji_longitude
             ).group_by(subquery.c.sender_id).all()
 
-        return [MinimalDroneDto(sender_id=message[0], position=Position(lat=message[1], lng=message[2])) for message in latest_locations]
+        return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
 
     def get_drone_state(self, sender_id: str) -> DroneDto:
         with Session(self.db_engine) as session:
@@ -58,8 +58,8 @@ class DroneServiceDji(DroneService):
         if not dji_message:
             return None
 
-        position = Position(lat=dji_message.dji_latitude, lng=dji_message.dji_longitude)
-        pilot_position = Position(lat=dji_message.dji_pilot_latitude, lng=dji_message.dji_pilot_longitude) if dji_message.dji_pilot_latitude and dji_message.dji_pilot_longitude else None
+        position = Position(default=True, lat=dji_message.dji_latitude, lng=dji_message.dji_longitude)
+        pilot_position = Position(default=True, lat=dji_message.dji_pilot_latitude, lng=dji_message.dji_pilot_longitude) if dji_message.dji_pilot_latitude and dji_message.dji_pilot_longitude else None
 
         return DroneDto(
             sender_id=dji_message.sender_id,
@@ -111,7 +111,7 @@ class DroneServiceDji(DroneService):
 
                 path.append(FlightPathPointDto(
                     timestamp=drone.received_at,
-                    position=Position(lat=drone.dji_latitude, lng=drone.dji_longitude),
+                    position=Position(default=True, lat=drone.dji_latitude, lng=drone.dji_longitude),
                     altitude=drone.dji_height
                 ))
 

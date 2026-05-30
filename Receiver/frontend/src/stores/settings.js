@@ -10,7 +10,6 @@ export const useSettingsStore = defineStore('settings', () => {
    * "interfaces": [],
    */
   const settings = ref({})
-  const googleApiKey = ref(null)
 
   async function loadSettings() {
     settings.value = await getSettings()
@@ -20,5 +19,5 @@ export const useSettingsStore = defineStore('settings', () => {
     settings.value = await postSettings(settings.value)
   }
 
-  return { settings, googleApiKey, loadSettings, updateSettings }
+  return { settings, loadSettings, updateSettings }
 })

@@ -1,61 +1,83 @@
 <template>
-  <SetupView v-if="!styleUrl"></SetupView>
-  <MapView v-else :style="styleUrl"></MapView>
+  <SetupView v-if="!mapType"></SetupView>
+  <MapView v-else :mapType="mapType" :defaultCenter="defaultCenter"></MapView>
 </template>
 
 <script setup>
 import SetupView from './components/SetupView.vue'
 import MapView from './components/MapView.vue'
-import { ref, onMounted, watch, computed } from 'vue'
-import { createGoogleStyle } from 'maplibre-google-maps'
-import { storeToRefs } from 'pinia'
-import { useSettingsStore } from './stores/settings'
+import { ref, onMounted } from 'vue'
 import { initWebSocket } from './api/api'
 
-const settingsStore = useSettingsStore()
-const { googleApiKey } = storeToRefs(settingsStore)
+// 默认中心点：广州 [lat, lng]（Leaflet 格式）
+const DEFAULT_CENTER = [23.129, 113.264]
 
-const MAP_STYLES = {
-  default: 'https://demotiles.maplibre.org/style.json',
-  swiss_satellite: 'https://vectortiles.geo.admin.ch/styles/ch.swisstopo.imagerybasemap.vt/style.json',
-  swiss_light: 'https://vectortiles.geo.admin.ch/styles/ch.swisstopo.lightbasemap.vt/style.json',
+// 通过 IP 定位获取大致位置（使用不限制 CORS 的服务）
+async function fetchIpLocation() {
+  // 尝试多个 IP 定位服务
+  const services = [
+    async () => {
+      const resp = await fetch('https://api.ip.sb/geoip/')
+      if (resp.ok) {
+        const data = await resp.json()
+        if (data.latitude && data.longitude) {
+          return [data.latitude, data.longitude]
+        }
+      }
+      return null
+    },
+    async () => {
+      const resp = await fetch('https://ipapi.co/json/')
+      if (resp.ok) {
+        const data = await resp.json()
+        if (data.latitude && data.longitude) {
+          return [data.latitude, data.longitude]
+        }
+      }
+      return null
+    },
+  ]
+
+  for (const service of services) {
+    try {
+      const result = await service()
+      if (result) return result
+    } catch {
+      // 尝试下一个服务
+    }
+  }
+
+  return null
 }
 
-const styleUrl = ref(null)
+// 从 URL 参数读取地图配置
+function getUrlParams() {
+  const params = new URLSearchParams(window.location.search)
+  return {
+    style: params.get('style'),
+  }
+}
 
-onMounted(() => {
-  initWebSocket();
+const mapType = ref(null)
+const defaultCenter = ref(DEFAULT_CENTER)
 
-  const customStyleUrl = import.meta.env.VITE_MAP_STYLE_URL
+onMounted(async () => {
+  initWebSocket()
 
-  // If a style url is provided, use it
-  if(customStyleUrl) {
-    return styleUrl.value = customStyleUrl
+  // 并行获取 IP 定位
+  const ipLocation = await fetchIpLocation()
+  if (ipLocation) {
+    defaultCenter.value = ipLocation
   }
 
-  // If a style provider is provided, use it
-  const styleProvider = import.meta.env.VITE_MAP_STYLE
-  const staticGoogleApiKey = import.meta.env.VITE_GOOGLE_API_KEY
+  const urlParams = getUrlParams()
 
-  // If the style provider is google and the api key is provided, use the google style
-  if(styleProvider == 'google' && staticGoogleApiKey) {
-    return styleUrl.value = createGoogleStyle('google', 'roadmap', staticGoogleApiKey)
-  } else if(styleProvider == 'google' && !staticGoogleApiKey) {
-    return 
-  }
-
-  // If the style provider is not google, use the default style
-  if(MAP_STYLES[styleProvider]  ) {
-    return styleUrl.value = MAP_STYLES[styleProvider]
-  }
-
-  // If no style provider is provided, use the default style
-  return styleUrl.value = MAP_STYLES.default
-})
-
-watch(googleApiKey, () => {
-  if(googleApiKey.value) {
-    styleUrl.value = createGoogleStyle('google', 'roadmap', googleApiKey.value)
+  const styleProvider = urlParams.style || import.meta.env.VITE_MAP_STYLE || 'amap_vec'
+  const validTypes = ['amap_vec', 'amap_img', 'tdt_vec', 'tdt_img']
+  if (validTypes.includes(styleProvider)) {
+    mapType.value = styleProvider
+  } else {
+    mapType.value = 'amap_vec'
   }
 })
 </script>

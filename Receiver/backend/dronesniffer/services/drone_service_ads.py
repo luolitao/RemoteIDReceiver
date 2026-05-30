@@ -37,7 +37,7 @@ class DroneServiceAds(DroneService):
             ).group_by(subquery.c.sender_id).all()
             
             # Extract sender IDs from the result
-            return [MinimalDroneDto(sender_id=message[0], position=Position(lat=message[1], lng=message[2])) for message in latest_locations]
+            return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
 
     def get_active_drone_senders(self) -> List[MinimalDroneDto]:
         # Location must be sent at least once every 3 seconds. Hence it is a good indicator of the drone's presence.
@@ -60,7 +60,7 @@ class DroneServiceAds(DroneService):
             ).group_by(subquery.c.sender_id).all()
 
             # Extract sender IDs from the result 
-            return [MinimalDroneDto(sender_id=message[0], position=Position(lat=message[1], lng=message[2])) for message in latest_locations]
+            return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
 
     def get_drone_state(self, sender_id: str) -> DroneDto:
         with Session(self.db_engine) as session:
@@ -71,15 +71,15 @@ class DroneServiceAds(DroneService):
             operator = session.query(OperatorMessage).filter(OperatorMessage.sender_id == sender_id).order_by(OperatorMessage.received_at.desc()).first()
             selfid = session.query(SelfIdMessage).filter(SelfIdMessage.sender_id == sender_id).order_by(SelfIdMessage.received_at.desc()).first()
             
-        pilot_position = Position(lat=system.pilot_latitude, lng=system.pilot_longitude) if system else None
-        drone_position = Position(lat=location.latitude, lng=location.longitude) if location else None
+        pilot_position = Position(default=True, lat=system.pilot_latitude, lng=system.pilot_longitude) if system else None
+        drone_position = Position(default=True, lat=location.latitude, lng=location.longitude) if location else None
 
         return DroneDto(
             sender_id=location.sender_id,
             serial_number=basic_id.uas_id,
             position=drone_position,
             pilot_position=pilot_position,
-            home_position=Position(lat=first_location.latitude, lng=first_location.longitude) if first_location else None,
+            home_position=Position(default=True, lat=first_location.latitude, lng=first_location.longitude) if first_location else None,
             rotation=None,
             altitude=location.height_above_takeoff if location else None,
             height=location.height_above_takeoff if location else None,
@@ -127,7 +127,7 @@ class DroneServiceAds(DroneService):
             
                 path.append(FlightPathPointDto(
                     timestamp=drone.received_at,
-                    position=Position(lat=drone.latitude, lng=drone.longitude),
+                    position=Position(default=True, lat=drone.latitude, lng=drone.longitude),
                     altitude=drone.height_above_takeoff
                 ))
 

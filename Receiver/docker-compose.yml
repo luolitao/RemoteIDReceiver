@@ -19,9 +19,6 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
-      - VITE_MAP_STYLE=${FRONTEND_MAP_STYLE:-}
-      - VITE_MAP_STYLE_URL=${FRONTEND_MAP_SOURCE:-}
-      - VITE_GOOGLE_API_KEY=${FRONTEND_MAP_API_KEY:-}
     command: npm run dev
 
 
@@ -35,13 +32,9 @@ services:
       dockerfile: Dockerfile.dev
     volumes:
       - ./frontend/:/app
-      - /app/node_modules
     environment:
       - NODE_ENV=production
-      - VITE_MAP_STYLE=${FRONTEND_MAP_STYLE:-}
-      - VITE_MAP_STYLE_URL=${FRONTEND_MAP_SOURCE:-}
-      - VITE_GOOGLE_API_KEY=${FRONTEND_MAP_API_KEY:-}
-    command: npm run build 
+    command: sh -c "npm install && npm run build"
 
 
   #### BACKEND ####

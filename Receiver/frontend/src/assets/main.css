@@ -33,21 +33,18 @@ h3 {
   @apply text-xl font-bold mb-2;
 }
 
+/* 地图容器保持在底层 */
+#background_map {
+  z-index: 0 !important;
+}
+
+/* Leaflet 控件 z-index 保持默认，但低于 UI 层 */
+.leaflet-control {
+  z-index: 500 !important;
+}
+
 .drone-marker {
-  position: relative;
-  width: var(--size);
-  height: var(--size);
   transition: all 0.1s;
   filter: grayscale(100%);
   animation: drone 3s infinite ease-in-out;
-}
-.drone-marker::before {
-  content: ' ';
-  display: block;
-  width: 110%;
-  margin-left: -5%;
-  height: 100%;
-  background-image: url('/src/assets/img/body.svg');
-  background-size: cover;
-  animation: all 2.5s infinite ease-in-out;
 }

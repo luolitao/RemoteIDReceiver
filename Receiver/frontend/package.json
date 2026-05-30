@@ -5,11 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:google": "npm run dev --style-name=google",
-    "dev:swiss": "npm run dev --style-name=swiss_satellite",
+    "dev:amap": "npm run dev --style-name=amap_vec",
     "build": "vite build",
-    "build:google": "npm run build --style-name=google",
-    "build:swiss": "npm run build --style-name=swiss_satellite",
+    "build:amap": "npm run build --style-name=amap_vec",
     "preview": "vite preview",
     "test:unit": "vitest",
     "lint": "eslint . --fix",
@@ -23,8 +21,7 @@
     "@vueuse/core": "^12.8.2",
     "axios": "^1.8.2",
     "axios-mock-adapter": "^2.1.0",
-    "maplibre-gl": "^5.2.0",
-    "maplibre-google-maps": "^1.1.0",
+    "leaflet": "^1.9.4",
     "pinia": "^3.0.1",
     "tailwindcss": "^4.0.11",
     "vue": "^3.5.13"

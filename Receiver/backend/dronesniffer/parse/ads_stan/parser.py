@@ -114,7 +114,12 @@ class DirectRemoteIdMessageParser(Parser):
             - ParsedMessage: Parsed message, or None if parsing fails
         """
         try:
-            return DirectRemoteIdMessageParser.parse(packet)
+            result = DirectRemoteIdMessageParser.parse(packet)
+            LOG.info(
+                f"Successfully parsed ASTM message (oui={oui}, msg_type=0x{result.message_type:X}, "
+                f"len={len(packet)}): {result.__class__.__name__}"
+            )
+            return result
         except ValueError as e:
             # ValueError from strategies means payload too short or unknown
             # message type — these are typically noise/corrupt packets

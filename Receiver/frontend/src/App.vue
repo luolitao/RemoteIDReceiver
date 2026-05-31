@@ -1,10 +1,8 @@
 <template>
-  <SetupView v-if="!mapType"></SetupView>
-  <MapView v-else :mapType="mapType" :defaultCenter="defaultCenter"></MapView>
+  <MapView :mapType="mapType" :defaultCenter="defaultCenter"></MapView>
 </template>
 
 <script setup>
-import SetupView from './components/SetupView.vue'
 import MapView from './components/MapView.vue'
 import { ref, onMounted } from 'vue'
 import { initWebSocket } from './api/api'
@@ -58,7 +56,7 @@ function getUrlParams() {
   }
 }
 
-const mapType = ref(null)
+const mapType = ref('amap_vec')
 const defaultCenter = ref(DEFAULT_CENTER)
 
 onMounted(async () => {

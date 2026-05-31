@@ -10,9 +10,9 @@ class Drone {
     this.show_home = false
     this.flights = undefined
 
-    this.position = [drone.position.lng, drone.position.lat]
-    this.pilot_position = [drone.pilot_position.lng, drone.pilot_position.lat]
-    this.home_position = [drone.home_position.lng, drone.home_position.lat]
+    this.position = drone.position ? [drone.position.lng, drone.position.lat] : null
+    this.pilot_position = drone.pilot_position ? [drone.pilot_position.lng, drone.pilot_position.lat] : null
+    this.home_position = drone.home_position ? [drone.home_position.lng, drone.home_position.lat] : null
   }
 }
 
@@ -64,7 +64,10 @@ export const initWebSocket = () => {
   ws.onmessage = (event) => {
     const drones = JSON.parse(event.data);
     for (const drone of drones) {
-      store.updateDroneLocation(drone.sender_id, [drone.position.lng, drone.position.lat])
+      if (drone.position && drone.position.lat != null && drone.position.lng != null) {
+        store.updateDroneLocation(drone.sender_id, [drone.position.lng, drone.position.lat])
+      }
+      // Non-position messages are no longer broadcast; drones are discovered via API
     }
   };
 }

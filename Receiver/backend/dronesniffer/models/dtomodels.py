@@ -72,7 +72,7 @@ class DroneDto(BaseModel):
     """
     sender_id: str
     serial_number: str
-    position: Position
+    position: Optional[Position] = None
     pilot_position: Optional[Position] = None
     home_position: Optional[Position] = None
     rotation: Optional[float] = None
@@ -91,14 +91,17 @@ class DroneDto(BaseModel):
 
 class MinimalDroneDto(BaseModel):
     """
-    Represents a drone.
+    Represents a drone (minimal info for WebSocket broadcast).
+    position is None when only identity/operator info is available (no location yet).
     """
     sender_id: str
-    position: Position
+    position: Optional[Position] = None
     spoofed: Optional[bool] = None
 
     def __hash__(self):
-        return hash((self.sender_id, self.position.lat, self.position.lng))
+        if self.position is not None and self.position.lat is not None and self.position.lng is not None:
+            return hash((self.sender_id, self.position.lat, self.position.lng))
+        return hash(self.sender_id)
 
     def __eq__(self, other):
         if not isinstance(other, MinimalDroneDto):

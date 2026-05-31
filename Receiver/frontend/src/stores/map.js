@@ -38,12 +38,19 @@ export const useMapStore = defineStore('map', () => {
 
   // Initialize
   async function loadActiveDrones() {
-    const drones = await getActiveDrones()
-    drones.forEach(drone => {
-      updateDroneLocation(drone.sender_id, [drone.position.lng, drone.position.lat])
-    })
+    try {
+      const drones = await getActiveDrones()
+      // Only show drones that have actual position data on the map
+      const dronesWithPosition = drones.filter(d => d.position && d.position.lat != null && d.position.lng != null)
+      console.log('[loadActiveDrones] Received drones:', drones.length, 'with position:', dronesWithPosition.length)
+      dronesWithPosition.forEach(drone => {
+        updateDroneLocation(drone.sender_id, [drone.position.lng, drone.position.lat])
+      })
 
-    activeDrones.value = drones.map(drone => new ActiveDrone(drone.sender_id, drone.serial_number))
+      activeDrones.value = dronesWithPosition.map(drone => new ActiveDrone(drone.sender_id, drone.serial_number || drone.sender_id))
+    } catch (e) {
+      console.error('[loadActiveDrones] Error loading drones:', e)
+    }
   }
 
   async function setInfoDrone(sender_id) {
@@ -54,6 +61,22 @@ export const useMapStore = defineStore('map', () => {
   // Drone updates
   function updateDroneLocation(sender_id, position) {
     updateLiveDroneLocation(sender_id, position)
+
+    // 如果这是新的无人机，自动加入 activeDrones 列表
+    const exists = activeDrones.value.some(d => d.sender_id === sender_id)
+    if (!exists) {
+      console.log(`New drone detected via WebSocket: ${sender_id}`)
+      activeDrones.value.push(new ActiveDrone(sender_id, sender_id))
+    }
+  }
+
+  // Register a drone without position (e.g., from OperatorIdMessage)
+  function registerDrone(sender_id) {
+    const exists = activeDrones.value.some(d => d.sender_id === sender_id)
+    if (!exists) {
+      console.log(`New drone registered (no position yet): ${sender_id}`)
+      activeDrones.value.push(new ActiveDrone(sender_id, sender_id))
+    }
   }
 
   // Replay functionality
@@ -104,6 +127,7 @@ export const useMapStore = defineStore('map', () => {
     // Methods
     loadActiveDrones,
     updateDroneLocation,
+    registerDrone,
     setReplayPath,
     setReplayTimeStep,
     getVisualizationStrategy,

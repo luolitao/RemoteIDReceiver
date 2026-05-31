@@ -6,6 +6,9 @@ from services.drone_service_dji import DroneServiceDji
 from services.drone_service_gb import DroneServiceGb
 from settings import get_settings
 from info_handler import engine
+import logging
+
+LOG = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -32,7 +35,8 @@ def get_active_drones() -> list[MinimalDroneDto]:
     active_ads_stan = drone_serive_ads.get_active_drone_senders()
     active_dji = drone_service_dji.get_active_drone_senders()
     active_gb = drone_service_gb.get_active_drone_senders()
-    return list(set(active_ads_stan) | set(active_dji) | set(active_gb))
+    result = list(set(active_ads_stan) | set(active_dji) | set(active_gb))
+    return result
 
 @router.get("/drones/all", response_model=list[MinimalDroneDto])
 def get_all_drones() -> list[MinimalDroneDto]:

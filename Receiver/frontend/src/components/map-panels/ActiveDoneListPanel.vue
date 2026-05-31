@@ -14,7 +14,7 @@
           </tr>
         </thead>
         <tbody class="table-body">
-          <tr v-for="drone in Array.from(activeDrones.values())" :key="drone"
+          <tr v-for="drone in activeDrones" :key="drone.sender_id"
             class="cursor-pointer">
             <td>
               <span class="text-gray-700 text-sm">{{ drone.sender_id }}</span>
@@ -53,7 +53,9 @@ const emit = defineEmits(['fly-to'])
 function flyToDrone(drone) {
   focusedDrone.value = drone
   const location = mapStore.getFocusedDroneLocation()
-  emit('fly-to', location)
+  if (location) {
+    emit('fly-to', location)
+  }
 }
 
 function showDroneInfo(drone) {

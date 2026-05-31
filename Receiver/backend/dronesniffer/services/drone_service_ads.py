@@ -20,47 +20,84 @@ class DroneServiceAds(DroneService):
         self.db_engine = db_enginge
         
     def get_all_drone_senders(self) -> List[MinimalDroneDto]:
-        # Location must be sent at least once every 3 seconds. Hence it is a good indicator of the drone's presence.
+        """Get all known drone sender IDs. Only include senders that have at least
+        a BasicIdMessage or LocationMessage — pure Operator/SelfId/System messages
+        without identity or location are not considered drones."""
         with Session(self.db_engine) as session:
-            # Get the latest location for each sender ID
-            subquery = session.query(
+            drones = {}  # sender_id -> (lat, lng, received_at)
+
+            # Only query message types that indicate an actual drone
+            for model_class in [LocationMessage, BasicIdMessage]:
+                results = session.query(
+                    model_class.sender_id,
+                    model_class.received_at
+                ).order_by(model_class.received_at.desc()).all()
+                for row in results:
+                    sid, ts = row[0], row[1]
+                    if sid not in drones or ts > drones[sid][2]:
+                        drones[sid] = (None, None, ts)
+
+            # Try to get location data for each sender
+            loc_results = session.query(
                 LocationMessage.sender_id,
                 LocationMessage.latitude,
                 LocationMessage.longitude,
-                LocationMessage.received_at
-            ).order_by(LocationMessage.received_at.desc()).subquery()
-            
-            latest_locations = session.query(
-                subquery.c.sender_id,
-                subquery.c.latitude,
-                subquery.c.longitude
-            ).group_by(subquery.c.sender_id).all()
-            
-            # Extract sender IDs from the result
-            return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
+            ).order_by(LocationMessage.received_at.desc()).all()
+            for row in loc_results:
+                sid, lat, lng = row[0], row[1], row[2]
+                if sid in drones:
+                    drones[sid] = (lat, lng, drones[sid][2])
+
+            result = []
+            for sender_id, (lat, lng, _) in drones.items():
+                # Only include drones that actually have a known position.
+                # A sender with only BasicIdMessage (no LocationMessage) is not useful
+                # to the frontend — it can't be shown on the map.
+                if lat is not None and lng is not None:
+                    result.append(MinimalDroneDto(sender_id=sender_id, position=Position(default=True, lat=lat, lng=lng)))
+            return result
 
     def get_active_drone_senders(self) -> List[MinimalDroneDto]:
-        # Location must be sent at least once every 3 seconds. Hence it is a good indicator of the drone's presence.
+        """Get active drone sender IDs (recently seen). Only include senders that have both
+        a LocationMessage (for position) AND are real drones (have BasicIdMessage or LocationMessage).
+        Pure Operator/SelfId/System messages without identity or location are not considered drones.
+        Senders with only BasicIdMessage but no LocationMessage are also excluded — they can't be
+        displayed on the map."""
         time_threshold = datetime.now(timezone.utc) - self._active_drone_max_age
-        
+
         with Session(self.db_engine) as session:
-            # Get the latest location for each sender ID
-            subquery = session.query(
+            drones = {}  # sender_id -> (lat, lng, received_at)
+
+            # Only query message types that indicate an actual drone
+            for model_class in [LocationMessage, BasicIdMessage]:
+                results = session.query(
+                    model_class.sender_id,
+                    model_class.received_at
+                ).filter(model_class.received_at > time_threshold)\
+                 .order_by(model_class.received_at.desc()).all()
+                for row in results:
+                    sid, ts = row[0], row[1]
+                    if sid not in drones or ts > drones[sid][2]:
+                        drones[sid] = (None, None, ts)
+
+            # Try to get location data for each sender
+            loc_results = session.query(
                 LocationMessage.sender_id,
                 LocationMessage.latitude,
                 LocationMessage.longitude,
-                LocationMessage.received_at
             ).filter(LocationMessage.received_at > time_threshold)\
-             .order_by(LocationMessage.received_at.desc()).subquery()
-            
-            latest_locations = session.query(
-                subquery.c.sender_id,
-                subquery.c.latitude,
-                subquery.c.longitude
-            ).group_by(subquery.c.sender_id).all()
+             .order_by(LocationMessage.received_at.desc()).all()
+            for row in loc_results:
+                sid, lat, lng = row[0], row[1], row[2]
+                if sid in drones:
+                    drones[sid] = (lat, lng, drones[sid][2])
 
-            # Extract sender IDs from the result 
-            return [MinimalDroneDto(sender_id=message[0], position=Position(default=True, lat=message[1], lng=message[2])) for message in latest_locations]
+            result = []
+            for sender_id, (lat, lng, _) in drones.items():
+                # Only include drones that actually have a known position
+                if lat is not None and lng is not None:
+                    result.append(MinimalDroneDto(sender_id=sender_id, position=Position(default=True, lat=lat, lng=lng)))
+            return result
 
     def get_drone_state(self, sender_id: str) -> DroneDto:
         with Session(self.db_engine) as session:
@@ -75,8 +112,8 @@ class DroneServiceAds(DroneService):
         drone_position = Position(default=True, lat=location.latitude, lng=location.longitude) if location else None
 
         return DroneDto(
-            sender_id=location.sender_id,
-            serial_number=basic_id.uas_id,
+            sender_id=sender_id,
+            serial_number=basic_id.uas_id if basic_id and basic_id.uas_id else (sender_id or "Unknown"),
             position=drone_position,
             pilot_position=pilot_position,
             home_position=Position(default=True, lat=first_location.latitude, lng=first_location.longitude) if first_location else None,
@@ -136,6 +173,8 @@ class DroneServiceAds(DroneService):
     def exists(self, sender_id: str) -> bool:
         """
         Check if a database entry exists for the given sender_id.
+        Checks both BasicIdMessage and LocationMessage — either is sufficient
+        to confirm this is a real drone.
 
         Args:
             sender_id: The sender's identifier (MAC address for WiFi)
@@ -144,6 +183,6 @@ class DroneServiceAds(DroneService):
             True if an entry exists, False otherwise.
         """
         with Session(self.db_engine) as session:
-            # Check if any BasicIdMessage exists with the given sender_id
-            exists = session.query(BasicIdMessage).filter(BasicIdMessage.sender_id == sender_id).first() is not None
-        return exists
+            has_basic = session.query(BasicIdMessage).filter(BasicIdMessage.sender_id == sender_id).first() is not None
+            has_location = session.query(LocationMessage).filter(LocationMessage.sender_id == sender_id).first() is not None
+        return has_basic or has_location

@@ -41,17 +41,14 @@ def process_packet(packet: Packet) -> None:
             # Parse the drone packet
             parsed_message = parser.from_wifi(vendor_spec.info, layer_oui)
             if parsed_message:
-                LOG.debug(f"Parsed message: {parsed_message}")
-
                 # Map the parsed message to the DB model
                 mac_from = packet.addr2
                 db_models = mapper.to_db_models(parsed_message, mac_from)
-                LOG.debug(f"DB models: {db_models}")
 
                 # Save the message to the database
                 _save_db_models(db_models)
 
-                # if dji or location message, broadcast the message
+                # Broadcast the message
                 _broadcast_location(db_models)
             break
         else:
@@ -86,7 +83,10 @@ def _save_db_models(db_models: List[BaseModel]) -> None:
 
 def _broadcast_location(db_models: List[BaseModel]) -> None:
     """
-    Broadcast the message to the websocket
+    Broadcast only location-bearing messages to the websocket for real-time map updates.
+    Non-location messages (BasicId, Operator, SelfId, System) are NOT broadcast —
+    the frontend discovers drones via the /api/drones/active endpoint, which already
+    filters to only show real drones (those with BasicId or Location messages).
     """
     for model in db_models:
         if type(model) == DjiMessage:

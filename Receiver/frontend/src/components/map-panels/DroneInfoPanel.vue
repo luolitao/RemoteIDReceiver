@@ -22,7 +22,7 @@
         <!-- Serial Number -->
         <div class="flex justify-between items-center">
           <span class="text-gray-600">Serial Number</span>
-          <span class="font-medium">{{ infoDrone.serial_number }}</span>
+          <span class="font-medium">{{ infoDrone.serial_number || '-' }}</span>
         </div>
 
         <!-- Operator ID -->
@@ -67,16 +67,16 @@
         <div class="flex justify-between items-center">
           <span class="text-gray-600">Speed xyz</span>
           <span class="font-medium"
-            >{{ infoDrone.x_speed }} {{ infoDrone.y_speed }} {{ infoDrone.z_speed }}</span
+            >{{ infoDrone.x_speed ?? '-' }} {{ infoDrone.y_speed ?? '-' }} {{ infoDrone.z_speed ?? '-' }}</span
           >
         </div>
         <div class="flex justify-between items-center">
           <span class="text-gray-600">Altitude</span>
-          <span class="font-medium">{{ infoDrone.altitude }} m</span>
+          <span class="font-medium">{{ infoDrone.altitude != null ? infoDrone.altitude + ' m' : '-' }}</span>
         </div>
         <div class="flex justify-between items-center">
           <span class="text-gray-600">Pilot Height</span>
-          <span class="font-medium">{{ infoDrone.height }} m</span>
+          <span class="font-medium">{{ infoDrone.height != null ? infoDrone.height + ' m' : '-' }}</span>
         </div>
       </div>
 

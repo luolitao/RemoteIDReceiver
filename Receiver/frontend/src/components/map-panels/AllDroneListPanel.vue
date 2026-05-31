@@ -30,7 +30,10 @@ const mapStore = useMapStore()
 const { infoDrone } = storeToRefs(mapStore)
 
 onMounted(async () => {
-  drones.value = await getAllDrones()
+  const allDrones = await getAllDrones()
+  // Only show drones that have actual position data (real drones with location history)
+  drones.value = allDrones.filter(d => d.position && d.position.lat != null && d.position.lng != null)
+  console.log('[AllDroneList] Total from API:', allDrones.length, 'with position:', drones.value.length)
 })
 
 const showInfoDrone = (drone) => {

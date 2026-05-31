@@ -1,6 +1,8 @@
 import argparse
 import logging
 import sys
+import os
+from logging.handlers import TimedRotatingFileHandler
 import colorlog
 import uvicorn
 import signal
@@ -42,6 +44,24 @@ handler.setFormatter(formatter)
 root_logger = logging.getLogger()
 root_logger.addHandler(handler)
 root_logger.setLevel(logging.INFO)
+
+# 按日滚动的文件日志（纯文本，不含颜色码）
+log_dir = "logs"
+os.makedirs(log_dir, exist_ok=True)
+file_formatter = logging.Formatter(
+    fmt="[%(levelname)-8s] %(asctime)s - %(name)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+file_handler = TimedRotatingFileHandler(
+    filename=os.path.join(log_dir, "receiver.log"),
+    when="midnight",
+    interval=1,
+    backupCount=30,
+    encoding="utf-8",
+)
+file_handler.setFormatter(file_formatter)
+file_handler.setLevel(logging.DEBUG)
+root_logger.addHandler(file_handler)
 
 ### 
 # Logger for this file

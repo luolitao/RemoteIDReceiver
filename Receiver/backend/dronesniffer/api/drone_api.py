@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from models.dtomodels import DroneDto, MinimalDroneDto, FlightPathPointDto
 from services.drone_service_ads import DroneServiceAds
 from services.drone_service_dji import DroneServiceDji
+from services.drone_service_gb import DroneServiceGb
 from settings import get_settings
 from info_handler import engine
 
@@ -10,14 +11,17 @@ router = APIRouter()
 
 drone_serive_ads = DroneServiceAds(engine)
 drone_service_dji = DroneServiceDji(engine)
+drone_service_gb = DroneServiceGb(engine)
 
 def get_drone_service(sender_id: str): 
     if drone_serive_ads.exists(sender_id):
         return drone_serive_ads
     elif drone_service_dji.exists(sender_id):
         return drone_service_dji
+    elif drone_service_gb.exists(sender_id):
+        return drone_service_gb
     else:
-        raise ValueError(f"Drone with sender_id {sender_id} not found in either service.")
+        raise ValueError(f"Drone with sender_id {sender_id} not found in any service.")
 
 def get_activity_offset() -> timedelta:
     settings = get_settings()
@@ -27,13 +31,15 @@ def get_activity_offset() -> timedelta:
 def get_active_drones() -> list[MinimalDroneDto]:
     active_ads_stan = drone_serive_ads.get_active_drone_senders()
     active_dji = drone_service_dji.get_active_drone_senders()
-    return list(set(active_ads_stan) | set(active_dji))
+    active_gb = drone_service_gb.get_active_drone_senders()
+    return list(set(active_ads_stan) | set(active_dji) | set(active_gb))
 
 @router.get("/drones/all", response_model=list[MinimalDroneDto])
 def get_all_drones() -> list[MinimalDroneDto]:
     all_ads_stan = drone_serive_ads.get_all_drone_senders()
     all_dji = drone_service_dji.get_all_drone_senders()
-    return list(set(all_ads_stan) | set(all_dji))
+    all_gb = drone_service_gb.get_all_drone_senders()
+    return list(set(all_ads_stan) | set(all_dji) | set(all_gb))
 
 @router.get("/drones/{sender_id}", response_model=DroneDto)
 def get_drone(sender_id: str):

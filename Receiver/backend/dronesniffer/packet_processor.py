@@ -9,7 +9,7 @@ from parse.parser_service import parser
 from map.mapping_service import mapper
 from time_buffer import TimeBuffer
 from ws_manager import broadcast
-from models.direct_remote_id import DjiMessage, LocationMessage
+from models.direct_remote_id import DjiMessage, LocationMessage, GbLocationMessage
 from models.dtomodels import MinimalDroneDto, Position
 from typing import List
 from pydantic import BaseModel
@@ -97,6 +97,13 @@ def _broadcast_location(db_models: List[BaseModel]) -> None:
                 )
             )
         elif type(model) == LocationMessage:
+            time_buffer_ws.add(
+                MinimalDroneDto(
+                    sender_id=model.sender_id,
+                    position=Position(default=True, lat=model.latitude, lng=model.longitude),
+                )
+            )
+        elif type(model) == GbLocationMessage:
             time_buffer_ws.add(
                 MinimalDroneDto(
                     sender_id=model.sender_id,

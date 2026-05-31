@@ -3,6 +3,8 @@ import struct
 from ..messages.system_message import SystemMessage
 class SystemMessageParsingStrategy(ParsingStrategy):
     def parse(self, payload: bytes) -> SystemMessage:
+        if len(payload) < 24:
+            raise ValueError(f"SystemMessage payload too short: {len(payload)} bytes (need >= 24)")
 
         fmt = '<BiiHBHHBHxxxxx'
         flags, pilot_lat, pilot_lng, area_count, area_radius, area_ceiling, area_floor, ua_cat_class, pilot_geo_alt = struct.unpack(fmt, payload)

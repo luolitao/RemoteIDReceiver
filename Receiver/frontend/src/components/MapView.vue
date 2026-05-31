@@ -10,7 +10,7 @@
 
       <!-- Icons -->
       <div class="icons absolute top-0 z-[1000]">
-        <SettingsPanel class="bg-white" />
+        <SettingsPanel class="bg-white" :currentMapType="currentMapType" @map-type-change="switchMap" />
         <div
           class="bg-white w-16 h-16 m-4 shadow-xl rounded-full text-center content-center cursor-pointer select-none"
           @click="toggleDroneList">
@@ -101,6 +101,7 @@ const map = ref(null)
 const tileLayer = ref(null)
 const showAllDrones = ref(false)
 const inAnimation = ref(false)
+const currentMapType = ref(props.mapType)
 
 // Leaflet layers cache
 const droneMarkers = ref({})
@@ -343,6 +344,27 @@ const flyToLocation = (coordinates) => {
 // UI handlers
 const toggleDroneList = () => {
   showAllDrones.value = !showAllDrones.value
+}
+
+// 动态切换地图源（无需刷新页面）
+const switchMap = (newMapType) => {
+  if (newMapType === currentMapType.value) return
+  currentMapType.value = newMapType
+
+  // 移除旧瓦片层
+  if (tileLayer.value && map.value) {
+    map.value.removeLayer(tileLayer.value)
+  }
+
+  // 添加新瓦片层
+  const config = TILE_LAYERS[newMapType] || TILE_LAYERS.amap_vec
+  tileLayer.value = L.tileLayer(config.url, config.options).addTo(map.value)
+
+  // 更新 URL 参数（无刷新）
+  const params = new URLSearchParams(window.location.search)
+  params.set('style', newMapType)
+  const newUrl = window.location.origin + window.location.pathname + '?' + params.toString()
+  window.history.replaceState({}, '', newUrl)
 }
 
 // Lifecycle hooks

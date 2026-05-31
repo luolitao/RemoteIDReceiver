@@ -2,7 +2,7 @@ import logging
 
 from sqlmodel import create_engine, SQLModel, Session
 
-from models.direct_remote_id import SystemMessage, Base, BasicIdMessage, LocationMessage, SelfIdMessage, OperatorMessage, DjiMessage
+from models.direct_remote_id import SystemMessage, Base, BasicIdMessage, LocationMessage, SelfIdMessage, OperatorMessage, DjiMessage, GbIdentityMessage, GbLocationMessage
 from typing import List
 import logging
 
@@ -26,12 +26,12 @@ def setup_database() -> None:
     Base.metadata.create_all(engine)
 
 
-def save_messages(messages: List[SystemMessage | BasicIdMessage | LocationMessage | SelfIdMessage | OperatorMessage | DjiMessage]) -> None:
+def save_messages(messages: List[SystemMessage | BasicIdMessage | LocationMessage | SelfIdMessage | OperatorMessage | DjiMessage | GbIdentityMessage | GbLocationMessage]) -> None:
     """
     Saves a list of drone flight info packet objects to the db.
 
     Args:
-        message (List[SystemMessage | BasicIdMessage | LocationMessage | SelfIdMessage | OperatorMessage]): Drone info
+        message (List[SystemMessage | BasicIdMessage | LocationMessage | SelfIdMessage | OperatorMessage | GbIdentityMessage | GbLocationMessage]): Drone info
     """
     LOG.info(f"Saving {len(messages)} messages to the database")
     

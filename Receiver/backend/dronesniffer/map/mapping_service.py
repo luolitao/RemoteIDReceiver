@@ -3,13 +3,16 @@ from datetime import datetime, timezone
 import logging
 
 from parse.parser_service import ParsedMessage
+from parse.ads_stan.messages.gb_basic import GbBasicMessage
 from models.direct_remote_id import (
     BasicIdMessage,
     LocationMessage,
     SelfIdMessage,
     SystemMessage,
     OperatorMessage,
-    DjiMessage
+    DjiMessage,
+    GbIdentityMessage,
+    GbLocationMessage
 )
 
 LOG = logging.getLogger(__name__)
@@ -18,7 +21,7 @@ class RemoteIdMapper:
     """Service for mapping ParsedMessage objects to database models."""
    
     @staticmethod
-    def to_db_models(parsed_message: ParsedMessage, sender_id="test-sender") -> List[BasicIdMessage | LocationMessage | SelfIdMessage | SystemMessage | OperatorMessage | DjiMessage] | None:
+    def to_db_models(parsed_message: ParsedMessage, sender_id="test-sender") -> List[BasicIdMessage | LocationMessage | SelfIdMessage | SystemMessage | OperatorMessage | DjiMessage | GbIdentityMessage | GbLocationMessage] | None:
         """
         Convert a ParsedMessage to the appropriate database model.
         
@@ -36,6 +39,9 @@ class RemoteIdMapper:
                 db_model = RemoteIdMapper._map_ads_stan_message(message, sender_id)
                 if db_model:
                     db_models.append(db_model)
+        elif parsed_message.provider == "ADS-STAN" and parsed_message.message_type == 0xFF: # GB standard message
+            gb_models = RemoteIdMapper._map_gb_message(parsed_message, sender_id)
+            db_models.extend(gb_models)
         elif parsed_message.provider == "ADS-STAN": # Individual ADS-STAN messages, not grouped
             db_model = RemoteIdMapper._map_ads_stan_message(parsed_message, sender_id)
             if db_model:
@@ -151,6 +157,58 @@ class RemoteIdMapper:
                 operator_id=parsed_message.operator_id
             )
         return None
+
+    @staticmethod
+    def _map_gb_message(parsed_message: GbBasicMessage, sender_id: str) -> List[GbIdentityMessage | GbLocationMessage]:
+        """Map a Chinese GB standard ParsedMessage to database models."""
+        base_fields = {
+            'version': parsed_message.version,
+            'sender_id': sender_id,
+            'received_at': datetime.now(timezone.utc),
+            'message_type': 0xFF
+        }
+
+        models = []
+
+        # Identity model
+        identity = GbIdentityMessage(
+            **base_fields,
+            unique_id=parsed_message.unique_id or None,
+            registration_flag=parsed_message.registration_flag or None,
+            operation_category=parsed_message.operation_category or None,
+            ua_category_gb=parsed_message.ua_category_gb or None,
+            station_location_type=parsed_message.station_location_type or None,
+            station_latitude=parsed_message.station_latitude or None,
+            station_longitude=parsed_message.station_longitude or None,
+            station_altitude=parsed_message.station_altitude or None,
+            coordinate_system=parsed_message.coordinate_system or None,
+        )
+        models.append(identity)
+
+        # Location model (only if position data is present)
+        if (parsed_message.ua_latitude is not None and parsed_message.ua_longitude is not None) or \
+           parsed_message.geodetic_altitude is not None or \
+           parsed_message.ground_speed is not None:
+            location = GbLocationMessage(
+                **base_fields,
+                latitude=parsed_message.ua_latitude,
+                longitude=parsed_message.ua_longitude,
+                track_angle=parsed_message.track_angle,
+                ground_speed=parsed_message.ground_speed,
+                relative_height=parsed_message.relative_height,
+                vertical_speed=parsed_message.vertical_speed,
+                geodetic_altitude=parsed_message.geodetic_altitude,
+                barometric_altitude=parsed_message.barometric_altitude,
+                operational_status=parsed_message.operational_status,
+                horizontal_accuracy=parsed_message.horizontal_accuracy,
+                vertical_accuracy=parsed_message.vertical_accuracy,
+                speed_accuracy=parsed_message.speed_accuracy,
+                timestamp_ms=parsed_message.timestamp_ms,
+                timestamp_accuracy=parsed_message.timestamp_accuracy,
+            )
+            models.append(location)
+
+        return models
 
 # Create a singleton instance for easy access
 mapper = RemoteIdMapper()

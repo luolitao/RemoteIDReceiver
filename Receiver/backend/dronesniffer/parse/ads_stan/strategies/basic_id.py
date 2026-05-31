@@ -3,6 +3,8 @@ from ..messages.basic_id import BasicIdMessage
 
 class BasicIdParsingStrategy(ParsingStrategy):
     def parse(self, payload: bytes) -> BasicIdMessage:
+        if len(payload) < 2:
+            raise ValueError(f"BasicId payload too short: {len(payload)} bytes (need >= 2)")
         id_type = payload[0] >> 4  # first four bits
         ua_type = payload[0] & 0x0F  # last four bits
         id_number = payload[1:].decode('ascii', errors='replace').rstrip('\x00').strip()

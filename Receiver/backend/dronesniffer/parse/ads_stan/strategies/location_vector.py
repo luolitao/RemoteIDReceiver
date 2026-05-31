@@ -6,6 +6,8 @@ from datetime import datetime
 
 class LocationVectorParsingStrategy(ParsingStrategy):
     def parse(self, payload: bytes) -> LocationVectorMessage:
+        if len(payload) < 24:
+            raise ValueError(f"LocationVector payload too short: {len(payload)} bytes (need >= 24)")
         status_byte, track_direction, speed, vertical_speed, latitude, longitude, barometric_pressure, geodetic_altitude, height, hv_acc, baro_speed_acc, timestamp, reserved, _ = struct.unpack('BBBbiiHHHBBHBB', payload) 
 
         status = status_byte >> 4 # status is bits 4-7

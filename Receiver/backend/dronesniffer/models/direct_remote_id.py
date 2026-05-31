@@ -1,9 +1,34 @@
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime
 from sqlalchemy.orm import declarative_base
+from sqlalchemy.types import TypeDecorator
 from datetime import datetime, timezone
 
 # Base for SQLAlchemy declarative mappings
 Base = declarative_base()
+
+
+class UtcDateTime(TypeDecorator):
+    """
+    SQLAlchemy DateTime type that always returns timezone-aware UTC datetimes.
+    SQLite does not preserve timezone info, so this ensures all datetimes read
+    from the database are explicitly marked as UTC.
+    """
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
 
 # ---------------------------------------------------------------------------
 # Abstract base class for all Remote ID message models                     
@@ -31,7 +56,7 @@ class RemoteIdMessageBase(Base):
     sender_id = Column(String(255), nullable=False, index=True)
 
     # Timestamp when this message was received by the sniffer backend
-    received_at = Column(DateTime, nullable=False, default=datetime.now(timezone.utc))
+    received_at = Column(UtcDateTime, nullable=False, default=datetime.now(timezone.utc))
 
     # Every message has a numeric type.  Sub-classes set the proper constant in
     # their constructor so we declare the column once here.
@@ -190,3 +215,62 @@ class DjiMessage(RemoteIdMessageBase):
 
     def __repr__(self):
         return f"<DjiMessage(sender_id={self.sender_id}, serial_number={self.serial_number})>"
+
+
+###
+# Chinese GB Standard (GB 42590-2023 / GB 46750-2025) Messages
+###
+
+class GbIdentityMessage(RemoteIdMessageBase):
+    """Chinese GB standard basic identity information (message type 0xFF)"""
+    __tablename__ = 'gb_identity_messages'
+
+    def __init__(self, **kwargs):
+        kwargs.pop("message_type", None)
+        super().__init__(**kwargs)
+        self.message_type = 0xFF
+
+    # Identity fields
+    unique_id = Column(String(255), nullable=True)        # 唯一产品识别码
+    registration_flag = Column(String(255), nullable=True) # 实名登记标志
+    operation_category = Column(Integer, nullable=True)    # 运行类别
+    ua_category_gb = Column(Integer, nullable=True)        # 无人机分类
+    station_location_type = Column(Integer, nullable=True) # 遥控站位置类型
+    station_latitude = Column(Float, nullable=True)        # 遥控站纬度
+    station_longitude = Column(Float, nullable=True)       # 遥控站经度
+    station_altitude = Column(Float, nullable=True)        # 遥控站高度
+    coordinate_system = Column(Integer, nullable=True)     # 坐标系类型
+
+    def __repr__(self):
+        return f"<GbIdentityMessage(sender_id={self.sender_id}, unique_id={self.unique_id})>"
+
+
+class GbLocationMessage(RemoteIdMessageBase):
+    """Chinese GB standard location/vector information (message type 0xFF)"""
+    __tablename__ = 'gb_location_messages'
+
+    def __init__(self, **kwargs):
+        kwargs.pop("message_type", None)
+        super().__init__(**kwargs)
+        self.message_type = 0xFF
+
+    # Position fields
+    latitude = Column(Float, nullable=True)                # 无人机纬度
+    longitude = Column(Float, nullable=True)               # 无人机经度
+    track_angle = Column(Float, nullable=True)             # 航迹角 (degrees)
+    ground_speed = Column(Float, nullable=True)            # 地速 (m/s)
+    relative_height = Column(Float, nullable=True)         # 相对高度 (m)
+    vertical_speed = Column(Float, nullable=True)          # 垂直速度 (m/s)
+    geodetic_altitude = Column(Float, nullable=True)       # 大地高度 (m)
+    barometric_altitude = Column(Float, nullable=True)     # 气压高度 (m)
+
+    # Status and accuracy
+    operational_status = Column(Integer, nullable=True)    # 运行状态
+    horizontal_accuracy = Column(Integer, nullable=True)   # 水平精度
+    vertical_accuracy = Column(Integer, nullable=True)     # 垂直精度
+    speed_accuracy = Column(Integer, nullable=True)        # 速度精度
+    timestamp_ms = Column(Integer, nullable=True)          # 时间戳 (ms)
+    timestamp_accuracy = Column(Integer, nullable=True)    # 时间戳精度
+
+    def __repr__(self):
+        return f"<GbLocationMessage(sender_id={self.sender_id}, lat={self.latitude}, lon={self.longitude})>"

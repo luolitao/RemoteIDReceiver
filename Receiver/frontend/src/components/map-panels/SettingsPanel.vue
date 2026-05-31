@@ -6,6 +6,17 @@
       <button @click="open = false" class="float-right p-2">❌</button>
     </div>
 
+    <!-- 地图源切换 -->
+    <div class="mb-8">
+      <h3 class="font-bold text-xl">Map Style</h3>
+      <select v-model="localMapType" @change="onMapTypeChange" class="w-full border rounded p-2 mt-2">
+        <option value="amap_vec">高德地图 - 矢量</option>
+        <option value="amap_img">高德地图 - 卫星</option>
+        <option value="tdt_vec">天地图 - 矢量</option>
+        <option value="tdt_img">天地图 - 影像</option>
+      </select>
+    </div>
+
     <div class="mb-8">
       <h3 class="font-bold text-xl">Interfaces</h3>
 
@@ -35,12 +46,27 @@ import { getInterfaces } from '@/api/api'
 import { useSettingsStore } from '@/stores/settings'
 import { storeToRefs } from 'pinia'
 import { ref } from 'vue'
+
+const props = defineProps({
+  currentMapType: {
+    type: String,
+    default: 'amap_vec',
+  },
+})
+
+const emit = defineEmits(['map-type-change'])
+
 const open = ref(false)
 const interfaces = ref([])
+const localMapType = ref(props.currentMapType)
 
 const store = useSettingsStore()
 const { settings } = storeToRefs(store)
 const { loadSettings } = store
+
+function onMapTypeChange() {
+  emit('map-type-change', localMapType.value)
+}
 
 async function reset() {
   await loadSettings()
